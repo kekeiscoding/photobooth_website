@@ -34,3 +34,17 @@ test('browser multipart uploads preserve the PNG and history date', async () => 
   const original = await call('strips/' + strip.id + '/image', { cookie: alice });
   assert.deepEqual(Buffer.from(await original.r.arrayBuffer()), bytes);
 });
+
+test('Vercel initializes the Neon driver when a database URL is set', async t => {
+  const previous = process.env.DATABASE_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previous;
+  });
+  process.env.DATABASE_URL = 'postgresql://placeholder:placeholder@example.neon.tech/main';
+  const { default: vercel } = await import('../api/photobooth.mjs');
+  // Anonymous session checks initialize the driver without making a network request.
+  const response = await vercel.fetch(new Request('https://test.example/api/me'));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { user: null });
+});

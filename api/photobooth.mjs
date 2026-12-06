@@ -15,7 +15,6 @@ export default {
 
     try {
       if (!storage) {
-        neonConfig.fetchEndpoint = host => 'https://' + host + '/sql';
         storage = createPostgresStorage(neon(connection));
       }
       const url = new URL(request.url);
