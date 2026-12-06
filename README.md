@@ -6,8 +6,10 @@ A four-photo booth inspired by the supplied design reference. Create an account,
 
 1. In [Vercel](https://vercel.com/new), import **kekeiscoding/photobooth_website**. Use the **Other** framework preset and the repository root as the Root Directory. The build command and output directory are defined in vercel.json.
 2. Connect a [Neon Postgres integration](https://vercel.com/marketplace/neon) to the project. You can also create a Neon database separately. Add its connection string as the server-side **DATABASE_URL** environment variable if the integration did not supply it. The app also accepts **POSTGRES_URL**. Select Production and whichever Preview environments should use this database.
-3. In the Neon SQL Editor, run [deploy/postgres.sql](deploy/postgres.sql) once for each database connected to the app. Use a separate database or branch for preview testing when production has real accounts.
-4. Deploy, or redeploy after setting environment variables. Open the HTTPS deployment in a browser, create a test account, allow camera access, capture four photos, and save a strip. Sign out and back in to verify it persists.
+3. Deploy, or redeploy after setting environment variables. The Vercel build runs the additive schema setup automatically. A failed database setup stops the build and reports a diagnostic in the build log.
+4. Open the HTTPS deployment, create an account, capture four photos, and save a strip. Sign out and back in to verify it persists.
+
+The source schema is [deploy/postgres.sql](deploy/postgres.sql). If you manage database migrations separately, you can run that file in the Neon SQL Editor for the database connected to Vercel.
 
 A single Neon database stores users, sessions, history and PNG files. Image routes authenticate the owner before reading photos. Environment variables stay in Vercel settings. The deployment starts with its own accounts and history.
 

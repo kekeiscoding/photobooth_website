@@ -6,6 +6,7 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "build": "node deploy/build.mjs",
+    "db:setup": "node deploy/migrate.mjs",
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "test": "node --test tests/api.test.mjs"
