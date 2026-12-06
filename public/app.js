@@ -39,18 +39,21 @@ function renderThemes() {
     const tile = document.createElement('span');
     tile.className = 'theme-art';
     tile.setAttribute('aria-hidden', 'true');
-    if (option.photo) {
-      const image = new Image();
-      image.src = option.photo;
-      image.alt = '';
-      tile.append(image);
+    button.append(tile);
+    if (option.logo) {
+      button.classList.add('theme--wordmark');
+      button.setAttribute('aria-label', option.name);
+      const wordmark = new Image();
+      wordmark.src = option.logo;
+      wordmark.alt = '';
+      tile.append(wordmark);
     } else {
       tile.textContent = { classic: '\u2733', valentine: '\u2661', christmas: '\u2726', midnight: '\u263e' }[option.id];
+      const name = document.createElement('span');
+      name.className = 'theme-name';
+      name.textContent = option.name;
+      button.append(name);
     }
-    const name = document.createElement('span');
-    name.className = 'theme-name';
-    name.textContent = option.name;
-    button.append(tile, name);
     button.onclick = () => chooseTheme(option);
     $('#themes').append(button);
   }

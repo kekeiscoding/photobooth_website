@@ -58,11 +58,16 @@
   color: var(--theme-ink);
   font-size: 25px;
 }
-.theme .theme-art img {
-  width: 100%;
-  height: 51px;
-  object-fit: cover;
-  object-position: center 25%;
+.theme--wordmark .theme-art {
+  flex: 1;
+  min-height: 70px;
+  background: radial-gradient(ellipse at 50% 5%, color-mix(in srgb, var(--theme-accent) 24%, var(--theme-paper)), var(--theme-paper) 90%);
+}
+.theme--wordmark .theme-art img {
+  width: min(84%, 130px);
+  height: 36px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
 }
 .theme .theme-name {
   display: block;
@@ -72,8 +77,6 @@
   font-size: inherit;
   overflow-wrap: anywhere;
 }
-.theme[data-theme="avengers"] .theme-name { font-family: Bangers, sans-serif; font-size: 16px; }
-.theme[data-theme="potter"] .theme-name,
 .theme[data-theme="christmas"] .theme-name { font-family: "Cinzel Decorative", serif; font-weight: 700; font-size: 11px; }
 .theme[data-theme="valentine"] .theme-name,
 .theme[data-theme="midnight"] .theme-name { font-family: "Bodoni Moda", serif; font-style: italic; font-weight: 700; font-size: 15px; }
