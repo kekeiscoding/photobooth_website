@@ -48,3 +48,22 @@ test('Vercel initializes the Neon driver when a database URL is set', async t =>
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { user: null });
 });
+
+test('only the owner can remove a strip and its saved image', async () => {
+  const before = db.prepare('SELECT storage_key FROM strips WHERE id=?').get(id);
+  assert.ok(before);
+  assert.ok(images.has(before.storage_key));
+
+  assert.equal((await call('strips/'+id, {method:'DELETE'})).r.status, 401);
+  assert.equal((await call('strips/'+id, {method:'DELETE',cookie:bob})).r.status, 404);
+  assert.equal((await call('strips/'+id, {method:'DELETE',cookie:alice,origin:'https://other.example'})).r.status, 403);
+  assert.equal((await call('strips/'+id+'/image', {cookie:alice})).r.status, 200);
+
+  assert.equal((await call('strips/'+id, {method:'DELETE',cookie:alice})).r.status, 200);
+  const { data } = await call('strips', {cookie:alice});
+  assert.ok(data.strips.length > 0, 'other strips stay in history');
+  assert.ok(data.strips.every(strip => strip.id !== id));
+  assert.equal((await call('strips/'+id+'/image', {cookie:alice})).r.status, 404);
+  assert.equal((await call('strips/'+id, {method:'DELETE',cookie:alice})).r.status, 404);
+  assert.equal(images.has(before.storage_key), false);
+});

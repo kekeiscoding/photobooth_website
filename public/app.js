@@ -1,13 +1,14 @@
 import { drawStrip, loadThemeArt, themes } from './strips.js';
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
 let user=null,view='landing',register=false,stream=null,photos=[null,null,null,null],selected=null,theme=themes[0],mirrored=true,busy=false,history=[],savedSignature='',filmUrl=null,filmAbort=false,authGeneration=0;
+let historyRevision=0, pendingStrip=null;
 const canvas=$('#strip');let themeArt={},themeReady=false,themeLoad=0;
 function toast(message){$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>$('#toast').classList.remove('visible'),4500)}
 async function api(path,options={}){const response=await fetch('/api/'+path,{...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...options.headers}});const data=await response.json().catch(()=>({error:'The server returned an unexpected response.'}));if(!response.ok){if(response.status===401&&user){await resetAccount();showAuth()}throw new Error(data.error||'Something went wrong. Please try again.')}return data}
 function showAuth(){if(!$('#auth-dialog').open)$('#auth-dialog').showModal()}
 function showView(next){if(!user&&next!=='landing'){showAuth();return}view=next;$('#landing').hidden=next!=='landing';$('#studio').hidden=next!=='booth';$('#history').hidden=next!=='history';$$('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===next));if(next!=='booth')stopCamera();if(next==='history')loadHistory();window.scrollTo({top:0,behavior:'smooth'})}
 function accountUI(){const account=$('#account');account.replaceChildren();if(user){const name=document.createElement('span');name.textContent='Hi, '+user.name.split(' ')[0];const out=document.createElement('button');out.className='pill';out.textContent='Log out';out.onclick=async()=>{try{await api('logout',{method:'POST'});await resetAccount();toast('You’re logged out. See you soon.')}catch(e){toast(e.message)}};account.append(name,out)}else{const login=document.createElement('button');login.className='pill';login.textContent='Log in';login.onclick=showAuth;account.append(login)}}
-async function resetAccount(){authGeneration++;filmAbort=true;stopCamera();user=null;history=[];photos=[null,null,null,null];selected=null;savedSignature='';$('#caption').value='';$('#history-grid').replaceChildren();$('#history-count').textContent='';if(filmUrl)URL.revokeObjectURL(filmUrl);filmUrl=null;$('#film-preview').removeAttribute('src');$('#film-download').hidden=true;accountUI();showView('landing');renderShots();renderStrip()}
+async function resetAccount(){authGeneration++;$('#remove-dialog').close();pendingStrip=null;filmAbort=true;stopCamera();user=null;history=[];photos=[null,null,null,null];selected=null;savedSignature='';$('#caption').value='';$('#history-grid').replaceChildren();$('#history-count').textContent='';if(filmUrl)URL.revokeObjectURL(filmUrl);filmUrl=null;$('#film-preview').removeAttribute('src');$('#film-download').hidden=true;accountUI();showView('landing');renderShots();renderStrip()}
 $('#start').onclick=()=>user?showView('booth'):showAuth();$('#login-open').onclick=showAuth;$('#empty-start').onclick=()=>showView('booth');$$('[data-tab]').forEach(b=>b.onclick=()=>showView(b.dataset.tab));$$('.brand').forEach(a=>a.onclick=e=>{e.preventDefault();showView(user?'booth':'landing')});$$('dialog .close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#auth-toggle').onclick=()=>{register=!register;$('#auth-title').textContent=register?'Make yourself at home.':'Welcome back.';$('#auth-subtitle').textContent=register?'Create an account. Start your memory box.':'Log in to keep making memories.';$('#name-label').hidden=!register;$('#name').required=register;$('#password').autocomplete=register?'new-password':'current-password';$('#auth-submit').textContent=register?'Create my account':'Log in';$('#auth-question').textContent=register?'Already part of the picture?':'New around here?';$('#auth-toggle').textContent=register?'Log in':'Create an account';$('#auth-error').textContent=''};
 $('#auth-form').onsubmit=async e=>{e.preventDefault();$('#auth-error').textContent='';$('#auth-submit').disabled=true;try{const data=await api(register?'register':'login',{method:'POST',body:JSON.stringify({name:$('#name').value,email:$('#email').value,password:$('#password').value})});user=data.user;authGeneration++;$('#password').value='';$('#auth-dialog').close();accountUI();showView('booth');await loadHistory();toast(register?'Your memory box is ready. Let’s make something.':'Welcome back. Let’s make a memory.')}catch(error){$('#auth-error').textContent=error.message}finally{$('#auth-submit').disabled=false}};
@@ -103,8 +104,113 @@ function pdfBlob(c){const raw=atob(c.toDataURL('image/jpeg',.94).split(',')[1]);
 async function exportCanvas(c,format,name){try{download(format==='pdf'?pdfBlob(c):await canvasBlob(c,format==='jpg'?'image/jpeg':'image/png'),name+'.'+format)}catch(e){toast(e.message)}}
 $$('[data-export]').forEach(b=>b.onclick=()=>exportCanvas(canvas,b.dataset.export,'click-keep-'+Date.now()));
 $('#save').onclick=async()=>{if(photos.some(p=>!p)||!user||!themeReady)return;const signature=canvas.toDataURL('image/png');if(signature===savedSignature){toast('This strip is already in your history.');return}$('#save').disabled=true;const oldText=$('#save').textContent;$('#save').textContent='Keeping your memory…';try{const form=new FormData();form.append('theme',theme.id);form.append('caption',$('#caption').value.trim()||theme.footer);form.append('image',await canvasBlob(canvas),'photo-strip.png');await api('strips',{method:'POST',body:form});savedSignature=signature;await loadHistory();toast('A good time, safely kept in your history.')}catch(e){toast(e.message)}finally{$('#save').textContent=oldText;updateControls()}};
-async function loadHistory(){const generation=authGeneration;try{const data=await api('strips');if(generation!==authGeneration)return;history=data.strips;renderHistory()}catch(e){toast(e.message)}}
-function renderHistory(){$('#history-count').textContent=history.length?'('+history.length+')':'';$('#collection-count').textContent=history.length+' keepsake'+(history.length===1?'':'s');$('#history-empty').hidden=history.length>0;$('#film').disabled=!history.length;const grid=$('#history-grid');grid.replaceChildren();const ordered=[...history].sort((a,b)=>$('#sort').value==='newest'?b.createdAt.localeCompare(a.createdAt):a.createdAt.localeCompare(b.createdAt));ordered.forEach(strip=>{const card=document.createElement('article');card.className='memory';const img=new Image();img.src='/api/strips/'+strip.id+'/image';img.alt=strip.caption;img.loading='lazy';const title=document.createElement('h3');title.textContent=strip.caption;const date=document.createElement('p');date.textContent=new Date(strip.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});const controls=document.createElement('div');controls.className='export-row';['png','jpg','pdf'].forEach(format=>{const b=document.createElement('button');b.textContent=format.toUpperCase();b.setAttribute('aria-label','Download '+strip.caption+' as '+format.toUpperCase());b.onclick=async()=>{b.disabled=true;try{const image=await loadImage('/api/strips/'+strip.id+'/image');const c=document.createElement('canvas');c.width=image.width;c.height=image.height;c.getContext('2d').drawImage(image,0,0);await exportCanvas(c,format,'click-keep-'+strip.id)}catch(e){toast(e.message)}finally{b.disabled=false}};controls.append(b)});card.append(img,title,date,controls);grid.append(card)})}$('#sort').onchange=renderHistory;
+async function loadHistory() {
+  const generation = authGeneration;
+  const revision = ++historyRevision;
+  try {
+    const data = await api('strips');
+    if (generation !== authGeneration || revision !== historyRevision) return;
+    history = data.strips;
+    renderHistory();
+  } catch (error) {
+    if (generation === authGeneration && revision === historyRevision) toast(error.message);
+  }
+}
+
+function renderHistory() {
+  $('#history-count').textContent = history.length ? '(' + history.length + ')' : '';
+  $('#collection-count').textContent = history.length + ' keepsake' + (history.length === 1 ? '' : 's');
+  $('#history-empty').hidden = history.length > 0;
+  $('#film').disabled = !history.length;
+  const grid = $('#history-grid');
+  grid.replaceChildren();
+  const ordered = [...history].sort((a, b) => $('#sort').value === 'newest'
+    ? b.createdAt.localeCompare(a.createdAt)
+    : a.createdAt.localeCompare(b.createdAt));
+
+  for (const strip of ordered) {
+    const card = document.createElement('article');
+    card.className = 'memory';
+    const img = new Image();
+    img.src = '/api/strips/' + strip.id + '/image';
+    img.alt = strip.caption;
+    img.loading = 'lazy';
+    const title = document.createElement('h3');
+    title.textContent = strip.caption;
+    const date = document.createElement('p');
+    date.textContent = new Date(strip.createdAt).toLocaleDateString(undefined, {
+      month: 'short', day: 'numeric', year: 'numeric',
+    });
+    const controls = document.createElement('div');
+    controls.className = 'export-row';
+    for (const format of ['png', 'jpg', 'pdf']) {
+      const button = document.createElement('button');
+      button.textContent = format.toUpperCase();
+      button.setAttribute('aria-label', 'Download ' + strip.caption + ' as ' + format.toUpperCase());
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const image = await loadImage(img.src);
+          const copy = document.createElement('canvas');
+          copy.width = image.width;
+          copy.height = image.height;
+          copy.getContext('2d').drawImage(image, 0, 0);
+          await exportCanvas(copy, format, 'click-keep-' + strip.id);
+        } catch (error) {
+          toast(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      };
+      controls.append(button);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'text-button remove-strip';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', 'Remove ' + strip.caption);
+    remove.onclick = () => {
+      pendingStrip = strip;
+      $('#remove-caption').textContent = 'Remove "' + strip.caption + '" from your history?';
+      $('#remove-error').textContent = '';
+      $('#remove-dialog').showModal();
+    };
+    card.append(img, title, date, controls, remove);
+    grid.append(card);
+  }
+}
+$('#sort').onchange = renderHistory;
+
+const removeDialog = $('#remove-dialog');
+const confirmRemove = $('#confirm-remove');
+const cancelRemove = $('#cancel-remove');
+cancelRemove.onclick = () => removeDialog.close();
+removeDialog.addEventListener('cancel', event => {
+  if (confirmRemove.disabled) event.preventDefault();
+});
+confirmRemove.onclick = async () => {
+  if (!pendingStrip || confirmRemove.disabled) return;
+  const { id } = pendingStrip;
+  const generation = authGeneration;
+  confirmRemove.disabled = cancelRemove.disabled = true;
+  $('#remove-error').textContent = '';
+  try {
+    await api('strips/' + id, { method: 'DELETE' });
+    if (generation !== authGeneration) return;
+    historyRevision++;
+    history = history.filter(strip => strip.id !== id);
+    pendingStrip = null;
+    removeDialog.close();
+    renderHistory();
+    $('#collection-count').focus();
+    toast('Photo strip removed.');
+  } catch (error) {
+    if (generation === authGeneration) $('#remove-error').textContent = error.message;
+  } finally {
+    confirmRemove.disabled = cancelRemove.disabled = false;
+  }
+};
+
 $('#film-dialog').addEventListener('close',()=>{filmAbort=true;$('#film-preview').pause()});
 $('#film').onclick=async()=>{if(!history.length)return;if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('Film export is unavailable in this browser. Try current Chrome, Edge or Firefox.');return}filmAbort=false;$('#film-dialog').showModal();$('#film-download').hidden=true;$('#film-preview').removeAttribute('src');$('#film-status').textContent='Preparing '+history.length+' memories…';$('#film').disabled=true;let rec,recordStream;try{const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/mp4','video/webm'];const mime=types.find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('This browser cannot encode a video. Please use Chrome or Edge.');const c=document.createElement('canvas');c.width=720;c.height=1280;const fc=c.getContext('2d');recordStream=c.captureStream(30);rec=new MediaRecorder(recordStream,{mimeType:mime,videoBitsPerSecond:3500000});const parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const finish=new Promise((resolve,reject)=>{rec.onstop=()=>resolve(new Blob(parts,{type:mime}));rec.onerror=()=>reject(new Error('Video encoding failed. Please try again.'))});const ordered=[...history].sort((a,b)=>a.createdAt.localeCompare(b.createdAt));rec.start(250);for(let i=0;i<ordered.length;i++){if(filmAbort)break;const image=await loadImage('/api/strips/'+ordered[i].id+'/image');$('#film-status').textContent='Making your film: '+(i+1)+' / '+ordered.length+'. Keep this tab open.';const start=performance.now();while(performance.now()-start<2600){if(filmAbort)break;const progress=Math.min((performance.now()-start)/2600,1);fc.fillStyle='#171c1b';fc.fillRect(0,0,720,1280);const glow=fc.createRadialGradient(360,550,20,360,550,700);glow.addColorStop(0,'#3b4d43');glow.addColorStop(1,'#171c1b');fc.fillStyle=glow;fc.fillRect(0,0,720,1280);fc.fillStyle='#eeeee3';fc.textAlign='center';fc.font='18px Space Mono, monospace';fc.fillText('C L I C K  &  K E E P',360,62);const h=1030+progress*35,w=h*image.width/image.height;fc.save();fc.translate(360,620);fc.rotate((progress-.5)*.035);fc.drawImage(image,-w/2,-h/2,w,h);fc.restore();fc.fillStyle='#eeeee3';fc.font='16px Space Mono, monospace';fc.fillText(new Date(ordered[i].createdAt).toLocaleDateString(),360,1200);fc.fillText((i+1)+' / '+ordered.length+'   •   A LITTLE MOMENT, FOREVER.',360,1240);await wait(33)}}rec.stop();const blob=await finish;if(filmAbort)return;if(filmUrl)URL.revokeObjectURL(filmUrl);filmUrl=URL.createObjectURL(blob);$('#film-preview').src=filmUrl;const link=$('#film-download');link.href=filmUrl;link.download='click-keep-memory-film.'+(mime.startsWith('video/mp4')?'mp4':'webm');link.hidden=false;$('#film-status').textContent='Your '+ordered.length+' memories, together in one film.'}catch(e){if(!filmAbort)$('#film-status').textContent=e.message}finally{if(rec?.state==='recording')rec.stop();recordStream?.getTracks().forEach(t=>t.stop());$('#film').disabled=!history.length}};
 window.addEventListener('pagehide',()=>{filmAbort=true;stopCamera()});renderThemes();renderShots();chooseTheme(theme);api('me').then(async data=>{user=data.user;accountUI();if(user){showView('booth');await loadHistory()}}).catch(e=>toast(e.message));

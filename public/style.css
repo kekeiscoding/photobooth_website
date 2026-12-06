@@ -92,3 +92,23 @@
 .theme-credit a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 footer .site-credit { color: var(--ink); font-weight: 700; }
+
+.memory .remove-strip {
+  margin-top: 12px;
+  color: #9c2d27;
+}
+.remove-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+.remove-actions .secondary {
+  padding: 13px 22px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  font-size: 14px;
+}
+.remove-actions .danger { background: #9c2d27; }

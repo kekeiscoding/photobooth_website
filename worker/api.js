@@ -66,4 +66,14 @@ if (path === '/api/strips' && request.method === 'POST') {
   }
   return json({ strip: { id, theme, caption, createdAt } }, 201);
 }
+const removeMatch = path.match(/^\/api\/strips\/([a-f0-9-]+)$/);
+if (removeMatch && request.method === 'DELETE') {
+  const removed = await db.prepare('DELETE FROM strips WHERE id=? AND user_id=? RETURNING storage_key')
+    .bind(removeMatch[1], user.id).first();
+  if (!removed) return json({ error: 'Photo strip not found.' }, 404);
+  // Postgres removes the image in the same transaction through its foreign key.
+  // Local storage and R2 keep the image in a separate bucket.
+  await env.BUCKET.delete?.(removed.storage_key);
+  return json({ ok: true });
+}
 const match=path.match(/^\/api\/strips\/([a-f0-9-]+)\/image$/);if(match&&request.method==='GET'){const strip=await db.prepare('SELECT storage_key FROM strips WHERE id=? AND user_id=?').bind(match[1],user.id).first();if(!strip)return json({error:'Photo strip not found.'},404);const image=await env.BUCKET.get(strip.storage_key);if(!image)return json({error:'Photo strip not found.'},404);return new Response(image.body,{headers:{'Content-Type':'image/png','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}return json({error:'Not found.'},404)}catch(error){console.error('Photobooth API error',error);return json({error:error instanceof SyntaxError?'Invalid request data.':'The server could not complete your request. Please try again.'},error instanceof SyntaxError?400:500)}}
