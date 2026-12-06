@@ -7,22 +7,16 @@ export const themes = [
     accent: '#884634', line: '#b48c6d', font: '800 83px "Bricolage Grotesque"', footer: 'THE GOOD OLD DAYS',
   },
   {
-    id: 'avengers', name: 'Avengers', title: 'Avengers', bg: '#101b30', ink: '#fff1d7',
-    accent: '#e64942', line: '#7cb3e6', font: '400 86px Bangers', footer: 'ASSEMBLE YOUR MEMORIES',
-    photo: '/themes/avengers.jpg', logo: '/themes/avengers-mark.svg', focusY: .12,
-    credit: {
-      author: 'LostplanetKD73', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-      source: 'https://commons.wikimedia.org/wiki/File:NYCC_2016_Cosplay_of_the_Avengers.jpg',
-    },
+    id: 'avengers', name: 'Avengers', title: 'Avengers', bg: '#111d19', ink: '#fff1d7',
+    accent: '#7f9c74', line: '#778f80', font: '400 86px Bangers', footer: 'ASSEMBLE YOUR MEMORIES',
+    photo: '/themes/doomsday.jpg', logo: '/themes/avengers-mark.svg', focusY: .19,
+    backdrop: true,
   },
   {
-    id: 'potter', name: 'Harry Potter', title: 'Harry Potter', bg: '#241527', ink: '#f4dc9d',
-    accent: '#b38b49', line: '#8c628e', font: '700 56px "Cinzel Decorative"', footer: 'A LITTLE EVERYDAY MAGIC',
-    photo: '/themes/potter.jpg', logo: '/themes/potter-mark.svg', focusY: .12,
-    credit: {
-      author: '蔡沅珅', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/',
-      source: 'https://commons.wikimedia.org/wiki/File:Cosplayers_of_Hermione_Granger,_Harry_Potter_and_Ron_Weasley_20180519b.jpg',
-    },
+    id: 'potter', name: 'Harry Potter', title: 'Harry Potter', bg: '#141e2c', ink: '#f4dc9d',
+    accent: '#b38b49', line: '#68788a', font: '700 56px "Cinzel Decorative"', footer: 'A LITTLE EVERYDAY MAGIC',
+    photo: '/themes/hogwarts.webp', logo: '/themes/potter-mark.svg', focusY: .25,
+    backdrop: true, crest: '/themes/hogwarts-crest.webp',
   },
   {
     id: 'valentine', name: 'Valentine’s', title: 'Love Notes', bg: '#f5ccd4', ink: '#7d233d',
@@ -54,9 +48,10 @@ export function loadThemeArt(theme) {
     const files = Promise.all([
       theme.photo ? imageFrom(theme.photo) : null,
       theme.logo ? imageFrom(theme.logo) : null,
+      theme.crest ? imageFrom(theme.crest) : null,
       document.fonts.load(theme.font),
       document.fonts.load('400 22px "Space Mono"'),
-    ]).then(([photo, logo]) => {
+    ]).then(([photo, logo, crest]) => {
       let wordmark;
       if (logo) {
         wordmark = document.createElement('canvas');
@@ -68,7 +63,7 @@ export function loadThemeArt(theme) {
         context.fillStyle = theme.ink;
         context.fillRect(0, 0, wordmark.width, wordmark.height);
       }
-      return { photo, wordmark };
+      return { photo, wordmark, crest };
     }).catch(error => {
       artCache.delete(theme.id);
       throw error;
@@ -169,6 +164,14 @@ function drawTitle(ctx, theme, art) {
     type(ctx, 'C L I C K   &   K E E P', 300, 75, '18px "Space Mono"', theme.ink, 320);
   }
 
+  if (art.crest) {
+    ctx.save();
+    // The black background of the supplied crest blends into the castle art.
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(art.crest, 459, 25, 111, 111);
+    ctx.restore();
+  }
+
   if (art.wordmark) {
     const wordmarkWidth = theme.id === 'potter' ? 285 : 303;
     const wordmarkHeight = wordmarkWidth * art.wordmark.height / art.wordmark.width;
@@ -208,6 +211,14 @@ export function drawStrip(canvas, { photos, theme, art, caption, date = new Date
   ctx.fillRect(0, 0, width, height);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
+  if (theme.backdrop && art.photo) {
+    ctx.save();
+    ctx.globalAlpha = .16;
+    cover(ctx, art.photo, 0, 0, width, height, theme.focusY);
+    ctx.globalAlpha = .12;
+    cover(ctx, art.photo, 0, 1576, width, height - 1576, theme.focusY);
+    ctx.restore();
+  }
   drawTitle(ctx, theme, art);
   addBorder(ctx, theme);
   drawFrames(ctx, theme, photos);

@@ -27,7 +27,6 @@ The camera logo is cropped from [Polaroid inst camera.jpg](https://commons.wikim
 
 ## Strip artwork credits
 
-- [Avengers cosplay photo](https://commons.wikimedia.org/wiki/File:NYCC_2016_Cosplay_of_the_Avengers.jpg) by LostplanetKD73, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The bundled photo is resized and cropped when rendered.
-- [Harry Potter, Hermione and Ron cosplay photo](https://commons.wikimedia.org/wiki/File:Cosplayers_of_Hermione_Granger,_Harry_Potter_and_Ron_Weasley_20180519b.jpg) by 蔡沅珅, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). The bundled photo is resized and cropped when rendered.
+- The Doctor Doom poster, Hogwarts castle image and Hogwarts crest were supplied for this project.
 - Franchise wordmarks are sourced from Wikimedia Commons. [Marvel's The Avengers](https://commons.wikimedia.org/wiki/File:Marvel%27s_The_Avengers_logo.svg) and [Harry Potter](https://commons.wikimedia.org/wiki/File:Harry_Potter_logo.svg) are listed there as public-domain text logos. Click & Keep is an independent fan-themed booth.
 - Bangers, Cinzel Decorative and Bodoni Moda are bundled with their font licenses in public/fonts.
