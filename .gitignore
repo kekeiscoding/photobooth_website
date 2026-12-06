@@ -1,0 +1,12 @@
+.data/
+.tmp/
+.video-tools/
+node_modules/
+dist/
+.wrangler/
+.sites/
+*.zip
+ffmpeg.exe
+reference.png
+.env*
+site.tar.gz

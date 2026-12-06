@@ -1,0 +1,16 @@
+{
+  "name": "click-keep-photobooth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build": "node deploy/build.mjs",
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/api.test.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.0.2"
+  }
+}
