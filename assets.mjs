@@ -5,6 +5,7 @@ export const assetTypes = {
   '/style.css': 'text/css; charset=utf-8',
   '/app.js': 'text/javascript; charset=utf-8',
   '/camera-logo.jpg': 'image/jpeg',
+  '/favicon.png': 'image/png',
   '/fonts/bricolage-grotesque.woff2': 'font/woff2',
   '/fonts/space-grotesk.woff2': 'font/woff2',
   '/fonts/space-mono.woff2': 'font/woff2',
