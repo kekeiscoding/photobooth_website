@@ -24,3 +24,10 @@ For checks, run npm ci, npm test and npm run build. The local runtime itself doe
 Camera access needs HTTPS or localhost. Film export uses the browser's encoder and is downloaded as WebM or MP4. Keep the tab open until rendering finishes. Bricolage Grotesque, Space Grotesk and Space Mono are included with their licenses in public/fonts. The app does not send verification or password reset emails.
 
 The camera logo is cropped from [Polaroid inst camera.jpg](https://commons.wikimedia.org/wiki/File:Polaroid_inst_camera.jpg) by ゴスロリ, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Strip artwork credits
+
+- [Avengers cosplay photo](https://commons.wikimedia.org/wiki/File:NYCC_2016_Cosplay_of_the_Avengers.jpg) by LostplanetKD73, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The bundled photo is resized and cropped when rendered.
+- [Harry Potter, Hermione and Ron cosplay photo](https://commons.wikimedia.org/wiki/File:Cosplayers_of_Hermione_Granger,_Harry_Potter_and_Ron_Weasley_20180519b.jpg) by 蔡沅珅, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). The bundled photo is resized and cropped when rendered.
+- Franchise wordmarks are sourced from Wikimedia Commons. [Marvel's The Avengers](https://commons.wikimedia.org/wiki/File:Marvel%27s_The_Avengers_logo.svg) and [Harry Potter](https://commons.wikimedia.org/wiki/File:Harry_Potter_logo.svg) are listed there as public-domain text logos. Click & Keep is an independent fan-themed booth.
+- Bangers, Cinzel Decorative and Bodoni Moda are bundled with their font licenses in public/fonts.
