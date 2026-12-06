@@ -20,3 +20,5 @@ For checks, run npm ci, npm test and npm run build. The local runtime itself doe
 ## Browser behavior
 
 Camera access needs HTTPS or localhost. Film export uses the browser's encoder and is downloaded as WebM or MP4. Keep the tab open until rendering finishes. Bricolage Grotesque, Space Grotesk and Space Mono are included with their licenses in public/fonts. The app does not send verification or password reset emails.
+
+The camera logo is cropped from [Polaroid inst camera.jpg](https://commons.wikimedia.org/wiki/File:Polaroid_inst_camera.jpg) by ゴスロリ, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

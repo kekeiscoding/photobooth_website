@@ -4,6 +4,7 @@ export const assetTypes = {
   '/index.html': 'text/html; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
   '/app.js': 'text/javascript; charset=utf-8',
+  '/camera-logo.jpg': 'image/jpeg',
   '/fonts/bricolage-grotesque.woff2': 'font/woff2',
   '/fonts/space-grotesk.woff2': 'font/woff2',
   '/fonts/space-mono.woff2': 'font/woff2',
@@ -19,7 +20,7 @@ export const assetHeaders = {
 export async function loadAssets() {
   const entries = await Promise.all(Object.entries(assetTypes).map(async ([url, type]) => {
     const bytes = await fs.readFile(new URL('./public' + url, import.meta.url));
-    const binary = type === 'font/woff2';
+    const binary = type.startsWith('font/') || type.startsWith('image/');
     return [url, { type, binary, body: bytes.toString(binary ? 'base64' : 'utf8') }];
   }));
   return Object.fromEntries(entries);
