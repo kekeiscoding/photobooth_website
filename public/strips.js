@@ -3,7 +3,7 @@ const height = 1800;
 
 export const themes = [
   {
-    id: 'classic', name: 'Classic', title: 'Click & Keep', bg: '#eee0c6', ink: '#322623',
+    id: 'classic', brand: true, name: 'Classic', title: 'Click & Keep', bg: '#eee0c6', ink: '#322623',
     accent: '#884634', line: '#b48c6d', font: '800 83px "Bricolage Grotesque"', footer: 'THE GOOD OLD DAYS',
   },
   {
@@ -19,15 +19,15 @@ export const themes = [
     backdrop: true, crest: '/themes/hogwarts-crest.webp',
   },
   {
-    id: 'valentine', name: 'Valentine’s', title: 'Love Notes', bg: '#f5ccd4', ink: '#7d233d',
+    id: 'valentine', brand: true, name: 'Valentine’s', title: 'Love Notes', bg: '#f5ccd4', ink: '#7d233d',
     accent: '#d34469', line: '#ac4d66', font: 'italic 700 88px "Bodoni Moda"', footer: 'LOVE LOOKS GOOD ON YOU',
   },
   {
-    id: 'christmas', name: 'Christmas', title: 'Merry Little', bg: '#113d31', ink: '#fee7b9',
+    id: 'christmas', brand: true, name: 'Christmas', title: 'Merry Little', bg: '#113d31', ink: '#fee7b9',
     accent: '#d96556', line: '#c9a771', font: '700 58px "Cinzel Decorative"', footer: 'MERRY LITTLE MEMORIES',
   },
   {
-    id: 'midnight', name: 'Midnight', title: 'After Hours', bg: '#18162e', ink: '#f1e8fe',
+    id: 'midnight', brand: true, name: 'Midnight', title: 'After Hours', bg: '#18162e', ink: '#f1e8fe',
     accent: '#a879e6', line: '#8085d0', font: 'italic 700 84px "Bodoni Moda"', footer: 'AFTER HOURS, FOREVER',
   },
 ];
@@ -49,9 +49,10 @@ export function loadThemeArt(theme) {
       theme.photo ? imageFrom(theme.photo) : null,
       theme.logo ? imageFrom(theme.logo) : null,
       theme.crest ? imageFrom(theme.crest) : null,
+      theme.brand ? imageFrom('/brand-logo.png') : null,
       document.fonts.load(theme.font),
       document.fonts.load('400 22px "Space Mono"'),
-    ]).then(([photo, logo, crest]) => {
+    ]).then(([photo, logo, crest, brand]) => {
       let wordmark;
       if (logo) {
         wordmark = document.createElement('canvas');
@@ -63,7 +64,7 @@ export function loadThemeArt(theme) {
         context.fillStyle = theme.ink;
         context.fillRect(0, 0, wordmark.width, wordmark.height);
       }
-      return { photo, wordmark, crest };
+      return { photo, wordmark, crest, brand };
     }).catch(error => {
       artCache.delete(theme.id);
       throw error;
@@ -161,7 +162,12 @@ function drawTitle(ctx, theme, art) {
         else sparkle(ctx, x, y, 18);
       }
     }
-    type(ctx, 'C L I C K   &   K E E P', 300, 75, '18px "Space Mono"', theme.ink, 320);
+    if (art.brand) {
+      const size = theme.id === 'classic' ? 174 : 70;
+      ctx.drawImage(art.brand, (width - size) / 2, theme.id === 'classic' ? 40 : 34, size, size);
+    } else {
+      type(ctx, 'C L I C K   &   K E E P', 300, 75, '18px "Space Mono"', theme.ink, 320);
+    }
   }
 
   if (art.crest) {
@@ -180,8 +186,9 @@ function drawTitle(ctx, theme, art) {
     ctx.shadowBlur = 16;
     ctx.drawImage(art.wordmark, 300 - wordmarkWidth / 2, 249 - wordmarkHeight, wordmarkWidth, wordmarkHeight);
     ctx.restore();
-  } else {
-    type(ctx, theme.title, 300, art.photo ? 228 : 159, theme.font, theme.ink, 465);
+  } else if (theme.id !== 'classic' || !art.brand) {
+    const baseline = art.photo ? 228 : art.brand ? 174 : 159;
+    type(ctx, theme.title, 300, baseline, theme.font, theme.ink, 465);
   }
 }
 
