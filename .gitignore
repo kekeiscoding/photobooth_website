@@ -10,3 +10,8 @@ ffmpeg.exe
 reference.png
 .env*
 site.tar.gz
+mobile/www/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

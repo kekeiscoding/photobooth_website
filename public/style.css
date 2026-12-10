@@ -112,3 +112,16 @@ footer .site-credit { color: var(--ink); font-weight: 700; }
   font-size: 14px;
 }
 .remove-actions .danger { background: #9c2d27; }
+
+footer .footer-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+footer .footer-links a { font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+#delete-account-form input { margin-top: 8px; }
+[data-platform="native"] body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+[data-platform="native"] header { padding-top: env(safe-area-inset-top, 0px); min-height: calc(90px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 650px) {
+  [data-platform="native"] .site { margin: 0; border: 0; border-radius: 0; }
+  [data-platform="native"] header { min-height: calc(120px + env(safe-area-inset-top, 0px)); }
+}
+.privacy-page { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; line-height: 1.55; }
+.privacy-page h1, .privacy-page h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+.privacy-page a:not(.primary) { text-decoration: underline; }

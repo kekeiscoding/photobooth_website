@@ -1,0 +1,12 @@
+{
+  "appId": "com.kekeiscoding.clickandkeep",
+  "appName": "Click & Keep",
+  "webDir": "www",
+  "server": {
+    "hostname": "mobile.click-and-keep.localhost",
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

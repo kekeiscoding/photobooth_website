@@ -4,6 +4,8 @@ export const assetTypes = {
   '/index.html': 'text/html; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
   '/app.js': 'text/javascript; charset=utf-8',
+  '/platform.js': 'text/javascript; charset=utf-8',
+  '/privacy.html': 'text/html; charset=utf-8',
   '/strips.js': 'text/javascript; charset=utf-8',
   '/themes/doomsday.jpg': 'image/jpeg',
   '/themes/hogwarts.webp': 'image/webp',

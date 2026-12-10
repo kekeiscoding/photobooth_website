@@ -67,3 +67,54 @@ test('only the owner can remove a strip and its saved image', async () => {
   assert.equal((await call('strips/'+id, {method:'DELETE',cookie:alice})).r.status, 404);
   assert.equal(images.has(before.storage_key), false);
 });
+
+test('native clients use an origin-scoped session and can delete only their account', async () => {
+  const apiOrigin = 'https://test.example';
+  const nativeOrigin = 'capacitor://mobile.click-and-keep.localhost';
+  const otherOrigin = 'https://other.example';
+  const send = (name, { method = 'GET', origin = nativeOrigin, token, body } = {}) => handleApi(
+    new Request(apiOrigin + '/api/' + name, {
+      method,
+      headers: {
+        Origin: origin,
+        ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+      body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
+    }), env);
+  const preflight = await send('register', { method: 'OPTIONS' });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), nativeOrigin);
+  assert.equal((await send('register', { method: 'OPTIONS', origin: otherOrigin })).status, 403);
+  const password = 'mobile-fixture-password';
+  const registration = await send('register', { method: 'POST', body: { name: 'Mobile', email: 'mobile@example.com', password } });
+  assert.equal(registration.status, 200);
+  assert.equal(registration.headers.get('Set-Cookie'), null);
+  const { token, user } = await registration.json();
+  assert.match(token, /^[a-f0-9]{64}$/);
+  assert.equal((await (await send('me', { token })).json()).user.id, user.id);
+  assert.equal((await (await send('me', { token, origin: otherOrigin })).json()).user, null);
+
+  const bytes = Buffer.alloc(24);
+  Buffer.from('89504e470d0a1a0a','hex').copy(bytes);
+  bytes.writeUInt32BE(600,16);
+  bytes.writeUInt32BE(1800,20);
+  const body = new FormData();
+  body.set('image', new Blob([bytes], { type: 'image/png' }), 'mobile.png');
+  body.set('theme', 'classic');
+  body.set('caption', 'Mobile photo');
+  const saved = await send('strips', { method: 'POST', token, body });
+  assert.equal(saved.status, 201);
+  const { strip } = await saved.json();
+  const image = await send('strips/' + strip.id + '/image', { token });
+  assert.equal(image.headers.get('Access-Control-Allow-Origin'), nativeOrigin);
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+  assert.equal((await send('account', { method: 'DELETE', token, body: { password: 'wrong' } })).status, 403);
+  assert.equal((await send('account', { method: 'DELETE', token, origin: otherOrigin, body: { password } })).status, 403);
+  assert.equal((await send('account', { method: 'DELETE', token, body: { password } })).status, 200);
+  assert.equal((await send('strips', { token })).status, 401);
+  assert.equal(db.prepare('SELECT id FROM users WHERE id=?').get(user.id), undefined);
+  assert.equal(db.prepare('SELECT id FROM strips WHERE id=?').get(strip.id), undefined);
+  assert.equal(images.has(user.id + '/' + strip.id + '.png'), false);
+  assert.ok(db.prepare('SELECT id FROM users WHERE email=?').get('alice@example.com'));
+});
